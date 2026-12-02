@@ -1,0 +1,371 @@
+:root {
+  color-scheme: light;
+  --olive: #445b19;
+  --olive-dark: #344614;
+  --ink: #203017;
+  --card: #faf9f0;
+  --line: #d8ddc8;
+  --lime: #d1e578;
+}
+
+html,
+html body {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: #e7ead7;
+}
+
+body #root {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+}
+
+.travel-dashboard,
+.travel-dashboard * {
+  box-sizing: border-box;
+}
+
+.travel-dashboard {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  background: #e7ead7;
+  color: var(--ink);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+
+.travel-workspace {
+  min-width: 0;
+}
+
+.travel-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px 8px;
+  background: linear-gradient(#536528, #384917);
+}
+
+.travel-sidebar a {
+  display: grid;
+  min-height: 48px;
+  place-items: center;
+  border-radius: 10px;
+  color: #f0f4d3;
+  font-size: 24px;
+  text-decoration: none;
+}
+
+.travel-sidebar a:hover {
+  background: #ffffff26;
+}
+
+.travel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 96px;
+  padding: 18px clamp(14px, 3vw, 40px);
+  background:
+    radial-gradient(ellipse at 86% 150%, #b6cb54 0 31%, transparent 32%),
+    radial-gradient(ellipse at 62% 155%, #cedb93 0 35%, transparent 36%);
+}
+
+.travel-dashboard h1,
+.travel-dashboard h2,
+.travel-dashboard h3 {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font: 750 1.15rem/1.2 system-ui, sans-serif;
+  letter-spacing: normal;
+}
+
+.travel-header h1 {
+  margin: 0;
+  font-size: clamp(1.2rem, 3vw, 2.15rem);
+}
+
+.travel-dashboard button,
+.travel-dashboard input {
+  font: inherit;
+}
+
+.travel-dashboard button {
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--olive);
+  color: #fffef5;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.travel-dashboard button:hover:not(:disabled) {
+  background: var(--olive-dark);
+}
+
+.travel-dashboard button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.travel-dashboard :is(button, input, a):focus-visible {
+  outline: 3px solid #637f27;
+  outline-offset: 3px;
+}
+
+.travel-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 0 clamp(14px, 3vw, 40px) 18px;
+}
+
+.travel-shortcuts button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  border-color: var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+}
+
+.travel-shortcuts button span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 8px;
+  background: #e2ebbe;
+  color: var(--olive-dark);
+}
+
+.travel-shortcuts button:hover:not(:disabled) {
+  background: #edf2d9;
+}
+
+.travel-shortcuts button[aria-pressed="true"] {
+  border-color: var(--olive);
+  background: var(--olive);
+  color: #fffef5;
+}
+
+.travel-shortcuts button[aria-pressed="true"]:hover:not(:disabled) {
+  background: var(--olive-dark);
+}
+
+.travel-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 0 clamp(14px, 3vw, 40px) 28px;
+}
+
+.travel-card {
+  min-width: 0;
+  padding: clamp(14px, 2vw, 24px);
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: 0 6px 18px #2a38141a;
+}
+
+.travel-dashboard p {
+  margin: 8px 0;
+}
+
+.travel-dashboard label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.travel-dashboard input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffef7;
+  color: var(--ink);
+}
+
+.travel-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.travel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.travel-dashboard .secondary,
+.travel-dashboard .travel-option {
+  border-color: var(--line);
+  background: #eef1df;
+  color: var(--ink);
+}
+
+.travel-dashboard .secondary:hover:not(:disabled),
+.travel-dashboard .travel-option:hover:not(:disabled) {
+  background: #dfe8c9;
+}
+
+.travel-dashboard .travel-option {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.travel-dashboard .travel-option[aria-pressed="true"] {
+  border-color: var(--olive);
+}
+
+.flight-details {
+  display: grid;
+  gap: 4px;
+}
+
+.flight-details span {
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+.travel-results {
+  margin-top: 20px;
+}
+
+.travel-error {
+  color: #8c241a;
+}
+
+.data-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.data-grid li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #eef1df;
+}
+
+.travel-budget {
+  margin: 0;
+}
+
+.travel-budget div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.travel-budget div:last-child {
+  border-radius: 10px;
+  background: var(--lime);
+  font-weight: 750;
+}
+
+.travel-budget dd {
+  margin: 0;
+}
+
+.travel-plan {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px;
+}
+
+.calendar-title {
+  text-transform: capitalize;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+
+.calendar-grid time {
+  padding-block: 4px;
+}
+
+.selected-day {
+  border-radius: 6px;
+  background: var(--lime);
+  font-weight: 750;
+}
+
+.travel-plan ol {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+@media (max-width: 760px) {
+  .travel-dashboard {
+    grid-template-columns: 44px minmax(0, 1fr);
+  }
+
+  .travel-sidebar {
+    padding-inline: 3px;
+  }
+
+  .travel-shortcuts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .travel-grid,
+  .travel-plan {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 410px) {
+  .travel-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .travel-shortcuts button {
+    flex-direction: column;
+    text-align: center;
+    font-size: 0.85rem;
+  }
+}
