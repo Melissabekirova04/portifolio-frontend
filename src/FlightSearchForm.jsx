@@ -5,12 +5,7 @@ export default function FlightSearchForm({ search, busy, onChange, onSearch }) {
   const [places, setPlaces] = useState(null)
   const [error, setError] = useState('')
 
-  const city = search.city.trim().toLocaleLowerCase('da-DK')
-  const airports = (places ?? []).filter((place) =>
-    [place.city, place.country, place.airportCode, place.searchNames].some(
-      (value) => value?.toLocaleLowerCase('da-DK').includes(city),
-    ),
-  )
+  const airportPlaceholder = places ? 'Vælg lufthavn' : 'Henter lufthavne …'
 
   useEffect(() => {
     let active = true
@@ -31,7 +26,7 @@ export default function FlightSearchForm({ search, busy, onChange, onSearch }) {
   function handleSubmit(event) {
     event.preventDefault()
 
-    const airport = airports.find(
+    const airport = places?.find(
       (place) => place.airportCode === search.destination,
     )
 
@@ -56,32 +51,18 @@ export default function FlightSearchForm({ search, busy, onChange, onSearch }) {
         </label>
 
         <label>
-          Rejsemål
-          <input
-            type="search"
-            placeholder="Fx Oslo"
-            value={search.city}
-            onChange={(event) => {
-              onChange('city', event.target.value)
-              onChange('destination', '')
-            }}
-            disabled={busy}
-          />
-        </label>
-
-        <label>
           Til lufthavn
           <select
             value={search.destination}
             onChange={(event) => onChange('destination', event.target.value)}
-            disabled={busy || airports.length === 0}
+            disabled={busy || !places?.length}
             required
           >
             <option value="">
-              {places ? 'Vælg lufthavn' : 'Henter lufthavne …'}
+              {error ? 'Lufthavnene kunne ikke hentes' : airportPlaceholder}
             </option>
 
-            {airports.map((place) => (
+            {places?.map((place) => (
               <option key={place.airportCode} value={place.airportCode}>
                 {place.city} ({place.airportCode})
               </option>
@@ -128,12 +109,12 @@ export default function FlightSearchForm({ search, busy, onChange, onSearch }) {
 
       {error && <p className="travel-error" role="alert">{error}</p>}
 
-      {places && airports.length === 0 && (
-        <p role="status">Ingen lufthavne matcher rejsemålet.</p>
+      {places?.length === 0 && (
+        <p role="status">Der er ingen lufthavne at vælge imellem.</p>
       )}
 
       <div className="travel-actions">
-        <button type="submit" disabled={busy || airports.length === 0}>
+        <button type="submit" disabled={busy || !places?.length}>
           {busy ? 'Søger …' : 'Søg flybilletter'}
         </button>
       </div>
