@@ -1,117 +1,118 @@
-:root {
-  color-scheme: light;
-  --olive: #445b19;
-  --olive-dark: #344614;
-  --ink: #203017;
-  --card: #faf9f0;
-  --line: #d8ddc8;
-  --lime: #d1e578;
-}
-
-html,
-html body {
-  display: block;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  background: #e7ead7;
-}
-
-body #root {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: none;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  text-align: left;
-}
-
-.travel-dashboard,
-.travel-dashboard * {
-  box-sizing: border-box;
-}
-
 .travel-dashboard {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
   width: 100%;
-  max-width: none;
   min-height: 100vh;
-  margin: 0;
-  background: #e7ead7;
+  background: var(--canvas);
   color: var(--ink);
-  font: 16px/1.45 system-ui, sans-serif;
 }
 
-.travel-workspace {
-  min-width: 0;
-}
-
-.travel-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 22px 8px;
-  background: linear-gradient(#536528, #384917);
-}
-
-.travel-sidebar a {
+.travel-dashboard:has(> .travel-sidebar) {
   display: grid;
-  min-height: 48px;
-  place-items: center;
-  border-radius: 10px;
-  color: #f0f4d3;
-  font-size: 24px;
-  text-decoration: none;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "header"
+    "shortcuts"
+    "tabs"
+    "content";
+  grid-template-rows: auto auto auto 1fr;
 }
 
-.travel-sidebar a:hover {
-  background: #ffffff26;
+.travel-dashboard:has(> .travel-sidebar) > .travel-workspace {
+  display: contents;
+}
+
+.travel-dashboard > .travel-workspace {
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding: 24px var(--gutter) 40px;
 }
 
 .travel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 96px;
-  padding: 18px clamp(14px, 3vw, 40px);
-  background:
-    radial-gradient(ellipse at 86% 150%, #b6cb54 0 31%, transparent 32%),
-    radial-gradient(ellipse at 62% 155%, #cedb93 0 35%, transparent 36%);
+  grid-area: header;
+  min-height: 70px;
+  padding: 12px max(
+    var(--gutter),
+    calc((100% - var(--content-width)) / 2 + var(--gutter))
+  );
+  border-bottom: 1px solid var(--line);
+  background: var(--card);
 }
 
-.travel-dashboard h1,
-.travel-dashboard h2,
-.travel-dashboard h3 {
-  margin: 0 0 12px;
-  color: var(--ink);
-  font: 750 1.15rem/1.2 system-ui, sans-serif;
-  letter-spacing: normal;
+.travel-header,
+.travel-header-inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.travel-header:has(> .travel-header-inner) {
+  padding: 0;
+}
+
+.travel-header-inner {
+  width: min(100%, var(--content-width));
+  min-height: 70px;
+  margin-inline: auto;
+  padding: 12px var(--gutter);
 }
 
 .travel-header h1 {
-  margin: 0;
-  font-size: clamp(1.2rem, 3vw, 2.15rem);
+  margin: 0 auto 0 0;
+  color: var(--olive-dark);
+  font-size: 1.25rem;
+  font-weight: 720;
+  line-height: 1.3;
+  letter-spacing: -0.035em;
 }
 
-.travel-dashboard button,
-.travel-dashboard input {
-  font: inherit;
+.travel-sidebar {
+  grid-area: shortcuts;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding: 12px var(--gutter) 0;
+}
+
+.travel-jump-links,
+.travel-account-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.travel-account-actions {
+  margin-left: auto;
+}
+
+.travel-dashboard h2 {
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+  font-weight: 680;
+  line-height: 1.3;
+}
+
+.travel-dashboard h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 680;
+  line-height: 1.3;
+}
+
+.travel-dashboard p {
+  margin: 8px 0;
 }
 
 .travel-dashboard button {
+  min-height: 42px;
   padding: 8px 14px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--olive);
-  color: #fffef5;
+  color: #fff;
   font-weight: 650;
   cursor: pointer;
 }
@@ -125,115 +126,145 @@ body #root {
   cursor: wait;
 }
 
-.travel-dashboard :is(button, input, a):focus-visible {
-  outline: 3px solid #637f27;
-  outline-offset: 3px;
-}
-
-.travel-shortcuts {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  padding: 0 clamp(14px, 3vw, 40px) 18px;
-}
-
-.travel-shortcuts button {
-  display: flex;
+.travel-dashboard .travel-sidebar :is(a, button),
+.travel-dashboard .travel-jump-links button {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  border-color: var(--line);
-  background: var(--card);
-  color: var(--ink);
-  text-align: left;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 550;
+  text-decoration: none;
 }
 
-.travel-shortcuts button span {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 8px;
-  background: #e2ebbe;
+.travel-dashboard .travel-sidebar :is(a, button)[aria-label] {
+  font-size: 0;
+}
+
+.travel-dashboard .travel-sidebar :is(a, button)[aria-label]::after {
+  content: attr(aria-label);
+  font-size: 0.875rem;
+}
+
+.travel-dashboard .travel-sidebar :is(a, button):hover,
+.travel-dashboard .travel-jump-links button:hover:not(:disabled) {
+  background: var(--lime);
   color: var(--olive-dark);
 }
 
-.travel-shortcuts button:hover:not(:disabled) {
-  background: #edf2d9;
+.travel-shortcuts {
+  grid-area: tabs;
+  align-self: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--line);
 }
 
-.travel-shortcuts button[aria-pressed="true"] {
-  border-color: var(--olive);
-  background: var(--olive);
-  color: #fffef5;
+.travel-dashboard:has(> .travel-sidebar) .travel-shortcuts {
+  width: min(
+    calc(100% - 2 * var(--gutter)),
+    calc(var(--content-width) - 2 * var(--gutter))
+  );
+  margin: 10px auto 24px;
 }
 
-.travel-shortcuts button[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--olive-dark);
+.travel-dashboard .travel-shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-bottom-width: 2px;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--ink);
+}
+
+.travel-dashboard .travel-shortcuts button span {
+  color: var(--olive);
+}
+
+.travel-dashboard .travel-shortcuts button:hover:not(:disabled) {
+  background: var(--lime);
+}
+
+.travel-dashboard .travel-shortcuts button[aria-pressed="true"] {
+  border-bottom-color: var(--gold);
+  color: var(--olive-dark);
 }
 
 .travel-grid {
+  grid-area: content;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 320px);
+  align-content: start;
   align-items: start;
-  padding: 0 clamp(14px, 3vw, 40px) 28px;
+  gap: 20px;
+}
+
+.travel-dashboard:has(> .travel-sidebar) .travel-grid {
+  width: min(100%, var(--content-width));
+  margin-inline: auto;
+  padding: 0 var(--gutter) 40px;
 }
 
 .travel-card {
   min-width: 0;
-  padding: clamp(14px, 2vw, 24px);
-  border-radius: 22px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 6px 18px #2a38141a;
-}
-
-.travel-dashboard p {
-  margin: 8px 0;
 }
 
 .travel-dashboard label {
   display: grid;
-  gap: 5px;
-  margin-bottom: 8px;
+  gap: 6px;
+  margin-bottom: 10px;
   font-size: 0.9rem;
   font-weight: 650;
 }
 
-.travel-dashboard input {
+.travel-dashboard input,
+.travel-dashboard select {
   width: 100%;
   min-width: 0;
-  padding: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 9px;
-  background: #fffef7;
+  border-radius: 6px;
+  background: var(--card);
   color: var(--ink);
 }
 
 .travel-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 10px;
+  gap: 4px 12px;
 }
 
 .travel-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .travel-dashboard .secondary,
 .travel-dashboard .travel-option {
   border-color: var(--line);
-  background: #eef1df;
+  background: var(--canvas);
   color: var(--ink);
 }
 
 .travel-dashboard .secondary:hover:not(:disabled),
 .travel-dashboard .travel-option:hover:not(:disabled) {
-  background: #dfe8c9;
+  background: var(--lime);
 }
 
 .travel-dashboard .travel-option {
@@ -254,6 +285,7 @@ body #root {
 }
 
 .flight-details span {
+  color: var(--muted);
   font-size: 0.9rem;
   font-weight: 400;
 }
@@ -264,6 +296,20 @@ body #root {
 
 .travel-error {
   color: #8c241a;
+}
+
+.travel-dashboard .flight-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.travel-dashboard .flight-filter input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--olive);
 }
 
 .data-grid {
@@ -281,8 +327,8 @@ body #root {
   gap: 6px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #eef1df;
+  border-radius: 6px;
+  background: var(--canvas);
 }
 
 .travel-budget {
@@ -293,24 +339,25 @@ body #root {
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 8px 0;
 }
 
 .travel-budget div:last-child {
-  border-radius: 10px;
-  background: var(--lime);
-  font-weight: 750;
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  font-weight: 700;
 }
 
 .travel-budget dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .travel-plan {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 24px;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 64px);
 }
 
 .calendar-title {
@@ -322,6 +369,7 @@ body #root {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 4px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
 .calendar-grid time {
@@ -331,7 +379,8 @@ body #root {
 .selected-day {
   border-radius: 6px;
   background: var(--lime);
-  font-weight: 750;
+  color: var(--olive-dark);
+  font-weight: 700;
 }
 
 .travel-plan ol {
@@ -340,16 +389,13 @@ body #root {
 }
 
 @media (max-width: 760px) {
-  .travel-dashboard {
-    grid-template-columns: 44px minmax(0, 1fr);
+  .travel-header-inner {
+    gap: 8px 12px;
   }
 
-  .travel-sidebar {
-    padding-inline: 3px;
-  }
-
-  .travel-shortcuts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .travel-jump-links {
+    order: 1;
+    flex-basis: 100%;
   }
 
   .travel-grid,
@@ -358,14 +404,17 @@ body #root {
   }
 }
 
-@media (max-width: 410px) {
+@media (max-width: 460px) {
   .travel-fields {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .travel-shortcuts button {
-    flex-direction: column;
-    text-align: center;
-    font-size: 0.85rem;
+  .travel-shortcuts {
+    gap: 4px;
+  }
+
+  .travel-dashboard .travel-shortcuts button {
+    padding-inline: 8px;
+    font-size: 0.875rem;
   }
 }

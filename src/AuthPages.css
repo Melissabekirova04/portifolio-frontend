@@ -2,13 +2,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  width: 100%;
-  max-width: none;
   min-height: 100vh;
   min-height: 100dvh;
-  margin: 0;
   padding: clamp(16px, 5vw, 48px);
-  background: linear-gradient(135deg, #eef0e2, #dce5bc);
+  background: var(--canvas);
 }
 
 .travel-dashboard.auth-page > .auth-card {
@@ -16,14 +13,17 @@
   min-width: 0;
   padding: clamp(20px, 5vw, 36px);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: 10px;
   background: var(--card);
-  box-shadow: 0 16px 48px #34461421;
 }
 
-.travel-dashboard .auth-card h1 {
+.auth-card h1 {
   margin: 0 0 24px;
-  font-size: clamp(1.7rem, 5vw, 2rem);
+  color: var(--ink);
+  font-size: clamp(1.5rem, 5vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
   text-align: center;
 }
 
@@ -39,15 +39,15 @@
 
 .auth-card #password-hint {
   margin: -4px 0 14px;
-  color: #536341;
+  color: var(--muted);
   font-size: 0.875rem;
 }
 
 .auth-card [role="status"] {
   margin-bottom: 16px;
   padding: 10px 12px;
-  border-radius: 8px;
-  background: #e6edce;
+  border-radius: 6px;
+  background: var(--lime);
   color: var(--olive-dark);
 }
 
@@ -72,5 +72,5 @@
 }
 
 .travel-dashboard .auth-card .auth-back:hover:not(:disabled) {
-  background: #e6edce;
+  background: var(--lime);
 }
