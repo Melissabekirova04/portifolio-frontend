@@ -1,0 +1,30 @@
+.travel-dashboard .travel-header {
+  min-height: 84px;
+  padding: 14px clamp(16px, 2vw, 28px);
+  border-bottom-color: #cbd6ad;
+  background: #e6edcf;
+}
+
+.travel-dashboard .travel-header h1 {
+  margin-right: auto;
+  color: #293d1e;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.65rem, 3.2vw, 2.65rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.travel-dashboard .travel-header > button {
+  flex-shrink: 0;
+  background: #3e5828;
+}
+
+.travel-dashboard .travel-header > button:hover:not(:disabled) {
+  background: #2e431d;
+}
+
+.travel-dashboard .travel-shortcuts button[aria-pressed='true'] {
+  background: #edf2e2;
+  color: #324822;
+}
