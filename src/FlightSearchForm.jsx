@@ -37,21 +37,34 @@ export default function FlightSearchForm({ search, busy, onChange, onSearch }) {
     <form onSubmit={handleSubmit}>
       <div className="travel-fields">
         <label>
-          Fra lufthavn
-          <input
-            name="origin"
-            placeholder="Fx CPH"
+          Afrejselufthavn
+          <select
             value={search.origin}
-            onChange={(event) => onChange('origin', event.target.value)}
-            pattern="[A-Za-z]{3}"
-            maxLength={3}
-            disabled={busy}
+            onChange={(event) => {
+              const origin = event.target.value
+              onChange('origin', origin)
+
+              if (origin === search.destination) {
+                onChange('destination', '')
+              }
+            }}
+            disabled={busy || !places?.length}
             required
-          />
+          >
+            <option value="">
+              {error ? 'Lufthavnene kunne ikke hentes' : airportPlaceholder}
+            </option>
+
+            {places?.map((place) => (
+              <option key={place.airportCode} value={place.airportCode}>
+                {place.city} ({place.airportCode})
+              </option>
+            ))}
+          </select>
         </label>
 
         <label>
-          Til lufthavn
+          Ankomstlufthavn
           <select
             value={search.destination}
             onChange={(event) => onChange('destination', event.target.value)}
@@ -63,7 +76,11 @@ export default function FlightSearchForm({ search, busy, onChange, onSearch }) {
             </option>
 
             {places?.map((place) => (
-              <option key={place.airportCode} value={place.airportCode}>
+              <option
+                key={place.airportCode}
+                value={place.airportCode}
+                disabled={place.airportCode === search.origin}
+              >
                 {place.city} ({place.airportCode})
               </option>
             ))}
