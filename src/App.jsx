@@ -148,7 +148,7 @@ function Calendar({ departure, arrival }) {
   )
 }
 
-function BrowseResult({ mode, item }) {
+function BrowseResult({ mode, item, selected, onSelect }) {
   if (mode === 'weather') {
     return (
       <li>
@@ -169,6 +169,9 @@ function BrowseResult({ mode, item }) {
         {item.rating != null && <small>Vurdering {item.rating}/10</small>}
         <strong>{formatMoney(item.totalAmount, item.currency)} i alt</strong>
         <small>{item.nights} nætter · {item.rooms} værelser</small>
+        <button type="button" className="secondary" aria-pressed={selected} onClick={onSelect}>
+          {selected ? 'Fjern hotel' : 'Vælg hotel'}
+        </button>
       </li>
     )
   }
@@ -182,7 +185,7 @@ function BrowseResult({ mode, item }) {
   )
 }
 
-function DestinationBrowse({ mode, initialCode, dates }) {
+function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHotel }) {
   const { title, button, list } = browseOptions[mode]
   const [places, setPlaces] = useState(null)
   const [code, setCode] = useState(initialCode)
@@ -353,7 +356,19 @@ function DestinationBrowse({ mode, initialCode, dates }) {
 
           <ul className="data-grid">
             {result.items.map((item) => (
-              <BrowseResult key={item.id ?? item.date} mode={mode} item={item} />
+              <BrowseResult
+                key={item.id ?? item.date}
+                mode={mode}
+                item={item}
+                selected={
+                  mode === 'hotels' &&
+                  item.id === selectedHotel?.id &&
+                  item.destination === selectedHotel?.destination &&
+                  item.checkIn === selectedHotel?.checkIn &&
+                  item.checkOut === selectedHotel?.checkOut
+                }
+                onSelect={() => onSelectHotel(item)}
+              />
             ))}
           </ul>
         </div>
@@ -368,6 +383,7 @@ export default function App() {
   const [destination, setDestination] = useState(null)
   const [flightResults, setFlightResults] = useState(null)
   const [selectedFlight, setSelectedFlight] = useState(null)
+  const [selectedHotel, setSelectedHotel] = useState(null)
   const [trip, setTrip] = useState(null)
   const [token, setToken] = useState('')
   const [authPage, setAuthPage] = useState(getAuthPage)
@@ -376,6 +392,28 @@ export default function App() {
   const [error, setError] = useState('')
 
   const flightPrice = formatMoney(selectedFlight?.total_amount, selectedFlight?.total_currency)
+  const hotelPrice = formatMoney(selectedHotel?.totalAmount, selectedHotel?.currency)
+  let totalPrice = flightPrice === '—' ? hotelPrice : flightPrice
+
+  if (flightPrice !== '—' && hotelPrice !== '—') {
+    totalPrice = selectedFlight.total_currency === selectedHotel.currency
+      ? formatMoney(
+          Number(selectedFlight.total_amount) + Number(selectedHotel.totalAmount),
+          selectedHotel.currency,
+        )
+      : `${flightPrice} + ${hotelPrice}`
+  }
+
+  function selectHotel(offer) {
+    setSelectedHotel((previous) => (
+      previous?.id === offer.id &&
+      previous.destination === offer.destination &&
+      previous.checkIn === offer.checkIn &&
+      previous.checkOut === offer.checkOut
+        ? null
+        : offer
+    ))
+  }
 
   useEffect(() => {
     function syncAuthPage() {
@@ -544,7 +582,13 @@ export default function App() {
                   <FlightDetails offer={selectedFlight} />
                 </div>
 
-                <p>Det er endnu ikke muligt at gemme eller booke flyvalget herfra.</p>
+                {selectedHotel && (
+                  <p>
+                    {selectedHotel.name} · {formatDate(selectedHotel.checkIn)}–{formatDate(selectedHotel.checkOut)}
+                  </p>
+                )}
+
+                <p>Dine valg vises her i rejseoversigten.</p>
 
                 <button className="secondary" type="button" onClick={() => openSection('hotels')}>
                   Tilbage
@@ -579,6 +623,9 @@ export default function App() {
                         aria-pressed={selectedFlight?.id === offer.id}
                         onClick={() => {
                           setSelectedFlight(offer)
+                          setSelectedHotel((hotel) =>
+                            hotel?.destination === destination?.airportCode ? hotel : null,
+                          )
                           openSection('hotels')
                         }}
                       >
@@ -595,12 +642,14 @@ export default function App() {
                   mode={section}
                   initialCode={destination?.airportCode ?? ''}
                   dates={trip ?? search}
+                  selectedHotel={selectedHotel}
+                  onSelectHotel={selectHotel}
                 />
 
                 {section === 'hotels' && selectedFlight && (
                   <div className="travel-actions">
                     <button type="button" onClick={openCheckout}>
-                      Fortsæt uden hotel
+                      {selectedHotel ? 'Fortsæt med hotel' : 'Fortsæt uden hotel'}
                     </button>
                     <button
                       className="secondary"
@@ -621,8 +670,8 @@ export default function App() {
             <h2>Budget</h2>
             <dl className="travel-budget">
               <div><dt>Fly</dt><dd>{flightPrice}</dd></div>
-              <div><dt>Overnatning</dt><dd>—</dd></div>
-              <div><dt>I alt</dt><dd>{flightPrice}</dd></div>
+              <div><dt>Overnatning</dt><dd>{hotelPrice}</dd></div>
+              <div><dt>I alt</dt><dd aria-live="polite">{totalPrice}</dd></div>
             </dl>
           </section>
 
@@ -631,13 +680,23 @@ export default function App() {
 
             <div>
               <h2>Rejseplan</h2>
-              {selectedFlight && trip ? (
-                <ol>
-                  <li>{formatDate(trip.departureDate)} · Fly til {destination.city}</li>
-                  <li>{formatDate(trip.returnDate)} · Fly hjem</li>
-                </ol>
+              {(selectedFlight && trip) || selectedHotel ? (
+                <ul>
+                  {selectedFlight && trip && (
+                    <li>{formatDate(trip.departureDate)} · Fly til {destination.city}</li>
+                  )}
+                  {selectedHotel && (
+                    <li>
+                      {formatDate(selectedHotel.checkIn)}–{formatDate(selectedHotel.checkOut)}
+                      {' · '}{selectedHotel.name}
+                    </li>
+                  )}
+                  {selectedFlight && trip && (
+                    <li>{formatDate(trip.returnDate)} · Fly hjem</li>
+                  )}
+                </ul>
               ) : (
-                <p>Vælg et fly for at se din rejseplan.</p>
+                <p>Vælg et fly eller et hotel for at se din rejseplan.</p>
               )}
             </div>
           </section>
