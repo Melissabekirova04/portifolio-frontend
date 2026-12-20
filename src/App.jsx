@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { searchDestinations } from './services/api'
+import FlightSearchForm from './FlightSearchForm'
 import AuthPages from './AuthPages'
 import './App.css'
 
@@ -22,7 +22,8 @@ const browseOptions = {
 
 const initialSearch = {
   origin: 'CPH',
-  query: '',
+  city: '',
+  destination: '',
   departureDate: '',
   returnDate: '',
   adults: '1',
@@ -364,7 +365,6 @@ function DestinationBrowse({ mode, initialCode, dates }) {
 export default function App() {
   const [section, setSection] = useState('flights')
   const [search, setSearch] = useState(initialSearch)
-  const [destinations, setDestinations] = useState(null)
   const [destination, setDestination] = useState(null)
   const [flightResults, setFlightResults] = useState(null)
   const [selectedFlight, setSelectedFlight] = useState(null)
@@ -407,40 +407,15 @@ export default function App() {
     }
   }
 
-  function updateSearch(event) {
-    const { name, value } = event.target
+  function updateSearch(name, value) {
     setSearch((previous) => ({ ...previous, [name]: value }))
     setError('')
   }
 
-  function setFlightDestination(place) {
-    setDestination(place)
-    setDestinations(null)
-    setFlightResults(null)
-    setSelectedFlight(null)
-    setTrip(null)
-    setError('')
-  }
-
-  function findDestinations(event) {
-    event.preventDefault()
-    const query = search.query.trim()
-
-    if (!query) {
-      setError('Skriv en by eller et land.')
-      return
-    }
-
-    setDestinations(null)
-    runRequest(async () => setDestinations(await searchDestinations(query)))
-  }
-
-  function findFlights(event) {
-    event.preventDefault()
-
+  function findFlights(place) {
     const criteria = {
       origin: search.origin.trim().toUpperCase(),
-      destination: destination.airportCode,
+      destination: place.airportCode,
       departureDate: search.departureDate,
       returnDate: search.returnDate,
       adults: Number(search.adults),
@@ -457,6 +432,10 @@ export default function App() {
       return
     }
 
+    setFlightResults(null)
+    setSelectedFlight(null)
+    setTrip(null)
+
     runRequest(async () => {
       const data = await requestJson('/api/search/flights', {
         method: 'POST',
@@ -468,8 +447,8 @@ export default function App() {
         throw new Error('Flysvaret mangler listen over tilbud.')
       }
 
+      setDestination(place)
       setTrip(criteria)
-      setSelectedFlight(null)
       setFlightResults(data)
     })
   }
@@ -573,115 +552,14 @@ export default function App() {
               </>
             ) : section === 'flights' ? (
               <>
-                <h2>{destination ? `Find fly til ${destination.city}` : 'Hvor vil du rejse hen?'}</h2>
+                <h2>Find flybilletter</h2>
 
-                {destination ? (
-                  <form onSubmit={findFlights}>
-                    <div className="travel-fields">
-                      <label>
-                        Fra lufthavn
-                        <input
-                          name="origin"
-                          value={search.origin}
-                          onChange={updateSearch}
-                          pattern="[A-Za-z]{3}"
-                          maxLength={3}
-                          required
-                        />
-                      </label>
-
-                      <label>
-                        Til lufthavn
-                        <input
-                          value={`${destination.city} (${destination.airportCode})`}
-                          readOnly
-                        />
-                      </label>
-
-                      <label>
-                        Udrejse
-                        <input
-                          name="departureDate"
-                          type="date"
-                          value={search.departureDate}
-                          onChange={updateSearch}
-                          required
-                        />
-                      </label>
-
-                      <label>
-                        Hjemrejse
-                        <input
-                          name="returnDate"
-                          type="date"
-                          value={search.returnDate}
-                          min={search.departureDate || undefined}
-                          onChange={updateSearch}
-                          required
-                        />
-                      </label>
-
-                      <label>
-                        Voksne
-                        <input
-                          name="adults"
-                          type="number"
-                          min="1"
-                          max="9"
-                          value={search.adults}
-                          onChange={updateSearch}
-                          required
-                        />
-                      </label>
-                    </div>
-
-                    <div className="travel-actions">
-                      <button type="submit" disabled={busy}>
-                        {busy ? 'Søger …' : 'Søg fly'}
-                      </button>
-                      <button
-                        className="secondary"
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setFlightDestination(null)}
-                      >
-                        Skift destination
-                      </button>
-                    </div>
-                  </form>
-                ) : (
-                  <form onSubmit={findDestinations}>
-                    <label>
-                      Destination
-                      <input
-                        name="query"
-                        type="search"
-                        placeholder="Fx Oslo"
-                        value={search.query}
-                        onChange={updateSearch}
-                        required
-                      />
-                    </label>
-
-                    <button type="submit" disabled={busy}>
-                      {busy ? 'Søger …' : 'Søg destination'}
-                    </button>
-                  </form>
-                )}
-
-                {destinations?.length === 0 && <p>Ingen destinationer fundet.</p>}
-
-                {destinations?.map((place) => (
-                  <button
-                    className="travel-option"
-                    key={place.airportCode}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => setFlightDestination(place)}
-                  >
-                    {place.city}, {place.country} · {place.airportCode}
-                  </button>
-                ))}
+                <FlightSearchForm
+                  search={search}
+                  busy={busy}
+                  onChange={updateSearch}
+                  onSearch={findFlights}
+                />
 
                 {flightResults && (
                   <div className="travel-results">
