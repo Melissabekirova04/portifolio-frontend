@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
-import FlightSearchForm from './FlightSearchForm'
 import AuthPages from './AuthPages'
+import FlightSearchForm from './FlightSearchForm'
+import HotelDetails from './HotelDetails'
+import { featuredHotels } from './services/featuredHotels'
+import { searchDestinations } from './services/api'
 import './App.css'
 
 const sections = [
@@ -9,6 +12,13 @@ const sections = [
   { id: 'activities', label: 'Aktiviteter', icon: '◇' },
   { id: 'weather', label: 'Vejr', icon: '☀' },
 ]
+
+const sectionHashes = {
+  flights: '#/fly',
+  hotels: '#/overnatning',
+  activities: '#/aktiviteter',
+  weather: '#/vejr',
+}
 
 const browseOptions = {
   hotels: { title: 'Find overnatning', button: 'Søg overnatning', list: 'offers' },
@@ -29,21 +39,57 @@ const initialSearch = {
   adults: '1',
 }
 
-const destinationSelectStyle = {
-  width: '100%',
-  minWidth: 0,
-  padding: '8px',
-  border: '1px solid var(--line)',
-  borderRadius: '9px',
-  background: '#fffef7',
-  color: 'var(--ink)',
-  font: 'inherit',
+const nightlyRates = {
+  'd-angleterre': 4200,
+  'scandic-copenhagen': 1250,
+  'hotel-royal': 1350,
+  'comwell-hvide-hus': 1050,
+  'hotel-legoland': 1650,
+  'grand-hotel-oslo': 1850,
+  'hotel-continental': 2100,
+  'hotel-norge': 1450,
+  'britannia-hotel': 2200,
+  'hotel-victoria': 1250,
+  'grand-hotel-stockholm': 2600,
+  'hotel-eggers': 1150,
+  'elite-hotel-savoy': 950,
+  'stora-hotellet': 1000,
+}
+
+const hotelsById = Object.fromEntries(
+  Object.values(featuredHotels).flat().map((hotel) => [hotel.id, hotel]),
+)
+
+function getSectionFromHash() {
+  return sections.find(({ id }) => sectionHashes[id] === window.location.hash)?.id
+}
+
+function getHotelFromHash() {
+  const match = window.location.hash.match(/^#\/hoteller\/([a-z0-9-]+)$/)
+
+  if (!match || !Object.hasOwn(hotelsById, match[1])) {
+    return null
+  }
+
+  return hotelsById[match[1]]
 }
 
 function getAuthPage() {
   if (window.location.hash === '#/login') return 'login'
   if (window.location.hash === '#/registrer') return 'register'
   return null
+}
+
+function sameHotelOffer(left, right) {
+  return Boolean(
+    left &&
+    right &&
+    left.id === right.id &&
+    left.destination === right.destination &&
+    left.checkIn === right.checkIn &&
+    left.checkOut === right.checkOut &&
+    left.adults === right.adults
+  )
 }
 
 async function requestJson(path, options) {
@@ -148,7 +194,7 @@ function Calendar({ departure, arrival }) {
   )
 }
 
-function BrowseResult({ mode, item, selected, onSelect }) {
+function BrowseResult({ mode, item, selected, onSelect, onOpenHotel }) {
   if (mode === 'weather') {
     return (
       <li>
@@ -164,11 +210,28 @@ function BrowseResult({ mode, item, selected, onSelect }) {
   if (mode === 'hotels') {
     return (
       <li>
-        <strong>{item.name}</strong>
+        {Object.hasOwn(hotelsById, item.id) ? (
+          <a href={`#/hoteller/${item.id}`} onClick={() => onOpenHotel(item)}>
+            <strong>{item.name}</strong>
+          </a>
+        ) : (
+          <strong>{item.name}</strong>
+        )}
+
         <span>{item.locationDescription}</span>
         {item.rating != null && <small>Vurdering {item.rating}/10</small>}
-        <strong>{formatMoney(item.totalAmount, item.currency)} i alt</strong>
-        <small>{item.nights} nætter · {item.rooms} værelser</small>
+
+        {item.totalAmount != null && (
+          <>
+            <strong>{formatMoney(item.totalAmount, item.currency)} i alt</strong>
+            <small>
+              {item.nights} {item.nights === 1 ? 'nat' : 'nætter'}
+              {' · '}
+              {item.rooms} {item.rooms === 1 ? 'værelse' : 'værelser'}
+            </small>
+          </>
+        )}
+
         <button type="button" className="secondary" aria-pressed={selected} onClick={onSelect}>
           {selected ? 'Fjern hotel' : 'Vælg hotel'}
         </button>
@@ -185,7 +248,7 @@ function BrowseResult({ mode, item, selected, onSelect }) {
   )
 }
 
-function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHotel }) {
+function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHotel, onOpenHotel }) {
   const { title, button, list } = browseOptions[mode]
   const [places, setPlaces] = useState(null)
   const [code, setCode] = useState(initialCode)
@@ -194,21 +257,19 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
   const [result, setResult] = useState(null)
 
   useEffect(() => {
-    const controller = new AbortController()
+    let active = true
 
-    requestJson('/api/destinations', { signal: controller.signal })
-      .then((data) => {
-        if (!Array.isArray(data)) {
-          throw new Error('Backenden returnerede ikke en destinationsliste.')
-        }
-
-        if (!controller.signal.aborted) setPlaces(data)
+    searchDestinations('')
+      .then((destinations) => {
+        if (active) setPlaces(destinations)
       })
       .catch((requestError) => {
-        if (!controller.signal.aborted) setError(requestError.message)
+        if (active) setError(requestError.message)
       })
 
-    return () => controller.abort()
+    return () => {
+      active = false
+    }
   }, [])
 
   async function handleSearch(event) {
@@ -229,9 +290,34 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
     if (mode === 'hotels') {
       const checkIn = form.get('checkIn')
       const checkOut = form.get('checkOut')
+      const adults = Number(form.get('adults'))
 
       if (checkOut <= checkIn) {
         setError('Udtjekning skal ligge efter indtjekning.')
+        return
+      }
+
+      const hotels = featuredHotels[code]
+
+      if (hotels) {
+        const nights = (Date.parse(checkOut) - Date.parse(checkIn)) / 86_400_000
+        const rooms = Math.ceil(adults / 2)
+
+        setResult({
+          city,
+          featured: true,
+          items: hotels.map((hotel) => ({
+            ...hotel,
+            destination: code,
+            checkIn,
+            checkOut,
+            adults,
+            rooms,
+            nights,
+            totalAmount: nightlyRates[hotel.id] * nights * rooms,
+            currency: 'DKK',
+          })),
+        })
         return
       }
 
@@ -239,7 +325,7 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
         destination: code,
         checkIn,
         checkOut,
-        adults: form.get('adults'),
+        adults: String(adults),
       })
 
       path = `/api/search/hotels?${params}`
@@ -280,7 +366,6 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
             <label>
               Destination
               <select
-                style={destinationSelectStyle}
                 value={code}
                 required
                 disabled={loading}
@@ -350,6 +435,9 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
       {result && (
         <div className="travel-results">
           <h3>Resultater for {result.city}</h3>
+          {result.featured && (
+            <p>Udvalgte hoteller med eksempelpriser i DKK. Ledighed er ikke bekræftet.</p>
+          )}
           {mode === 'hotels' && result.testData && <p>Testhoteller og eksempelpriser.</p>}
           {mode === 'weather' && result.source && <p>Kilde: {result.source}</p>}
           {result.items.length === 0 && <p>Ingen resultater for denne destination.</p>}
@@ -360,14 +448,9 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
                 key={item.id ?? item.date}
                 mode={mode}
                 item={item}
-                selected={
-                  mode === 'hotels' &&
-                  item.id === selectedHotel?.id &&
-                  item.destination === selectedHotel?.destination &&
-                  item.checkIn === selectedHotel?.checkIn &&
-                  item.checkOut === selectedHotel?.checkOut
-                }
+                selected={mode === 'hotels' && sameHotelOffer(item, selectedHotel)}
                 onSelect={() => onSelectHotel(item)}
+                onOpenHotel={onOpenHotel}
               />
             ))}
           </ul>
@@ -378,7 +461,9 @@ function DestinationBrowse({ mode, initialCode, dates, selectedHotel, onSelectHo
 }
 
 export default function App() {
-  const [section, setSection] = useState('flights')
+  const [section, setSection] = useState(() => getSectionFromHash() ?? 'flights')
+  const [detailsHotel, setDetailsHotel] = useState(getHotelFromHash)
+  const [hotelOffersById, setHotelOffersById] = useState({})
   const [search, setSearch] = useState(initialSearch)
   const [destination, setDestination] = useState(null)
   const [flightResults, setFlightResults] = useState(null)
@@ -404,29 +489,37 @@ export default function App() {
       : `${flightPrice} + ${hotelPrice}`
   }
 
+  if (selectedHotel && hotelPrice === '—' && flightPrice !== '—') {
+    totalPrice = `${flightPrice} ekskl. hotel`
+  }
+
   function selectHotel(offer) {
-    setSelectedHotel((previous) => (
-      previous?.id === offer.id &&
-      previous.destination === offer.destination &&
-      previous.checkIn === offer.checkIn &&
-      previous.checkOut === offer.checkOut
-        ? null
-        : offer
-    ))
+    setSelectedHotel((previous) => sameHotelOffer(previous, offer) ? null : offer)
+  }
+
+  function rememberHotelOffer(offer) {
+    setHotelOffersById((previous) => ({ ...previous, [offer.id]: offer }))
   }
 
   useEffect(() => {
-    function syncAuthPage() {
-      const nextPage = getAuthPage()
-      setAuthPage(nextPage)
-      if (nextPage) window.scrollTo(0, 0)
+    function syncPage() {
+      const nextAuthPage = getAuthPage()
+      const nextHotel = getHotelFromHash()
+      const nextSection = getSectionFromHash()
+
+      setAuthPage(nextAuthPage)
+      setDetailsHotel(nextHotel)
+
+      if (nextSection) setSection(nextSection)
+      if (nextAuthPage || nextHotel) window.scrollTo(0, 0)
     }
 
-    window.addEventListener('hashchange', syncAuthPage)
-    return () => window.removeEventListener('hashchange', syncAuthPage)
+    window.addEventListener('hashchange', syncPage)
+    return () => window.removeEventListener('hashchange', syncPage)
   }, [])
 
   function openSection(nextSection) {
+    window.history.replaceState(null, '', sectionHashes[nextSection])
     setSection(nextSection)
     setShowCheckout(false)
     setError('')
@@ -498,7 +591,8 @@ export default function App() {
 
   function closeAuth() {
     const { pathname, search: urlQuery } = window.location
-    window.history.replaceState(null, '', `${pathname}${urlQuery}`)
+
+    window.history.replaceState(null, '', `${pathname}${urlQuery}${sectionHashes[section]}`)
     setAuthPage(null)
   }
 
@@ -525,183 +619,206 @@ export default function App() {
     )
   }
 
+  const detailsOffer = detailsHotel && hotelOffersById[detailsHotel.id]
+
   return (
-    <div className="travel-dashboard">
-      <aside className="travel-sidebar" aria-label="Genveje">
-        <a href="#oversigt" aria-label="Til toppen">◆</a>
-        <a href="#budget" aria-label="Budget">◕</a>
-        <a href="#rejseplan" aria-label="Rejseplan">▦</a>
-      </aside>
+    <>
+      {detailsHotel && (
+        <HotelDetails
+          key={detailsHotel.id}
+          hotel={detailsHotel}
+          offer={detailsOffer}
+          selected={sameHotelOffer(selectedHotel, detailsOffer)}
+          onSelect={() => selectHotel(detailsOffer)}
+        />
+      )}
 
-      <div className="travel-workspace" id="oversigt">
-        <header className="travel-header">
-          <h1>Travel Planner</h1>
+      <div hidden={Boolean(detailsHotel)}>
+        <div className="travel-dashboard">
+          <aside className="travel-sidebar" aria-label="Genveje">
+            <a href="#oversigt" aria-label="Til toppen">◆</a>
+            <a href="#budget" aria-label="Budget">◕</a>
+            <a href="#rejseplan" aria-label="Rejseplan">▦</a>
+          </aside>
 
-          {token ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setToken('')
-                setShowCheckout(false)
-                setError('')
-              }}
-            >
-              Log ud
-            </button>
-          ) : (
-            <button type="button" disabled={busy} onClick={openLogin}>
-              Log ind
-            </button>
-          )}
-        </header>
+          <div className="travel-workspace" id="oversigt">
+            <header className="travel-header">
+              <h1>Travel Planner</h1>
 
-        <nav className="travel-shortcuts" aria-label="Planlæg din rejse">
-          {sections.map(({ id, label, icon }) => (
-            <button
-              key={id}
-              type="button"
-              disabled={busy}
-              aria-pressed={section === id}
-              aria-controls="travel-panel"
-              onClick={() => openSection(id)}
-            >
-              <span aria-hidden="true">{icon}</span>
-              {label}
-            </button>
-          ))}
-        </nav>
-
-        <main className="travel-grid">
-          <section className="travel-card travel-panel" id="travel-panel">
-            {showCheckout && token && selectedFlight ? (
-              <>
-                <h2>Rejseoversigt</h2>
-
-                <div className="flight-details">
-                  <FlightDetails offer={selectedFlight} />
-                </div>
-
-                {selectedHotel && (
-                  <p>
-                    {selectedHotel.name} · {formatDate(selectedHotel.checkIn)}–{formatDate(selectedHotel.checkOut)}
-                  </p>
-                )}
-
-                <p>Dine valg vises her i rejseoversigten.</p>
-
-                <button className="secondary" type="button" onClick={() => openSection('hotels')}>
-                  Tilbage
+              {token ? (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setToken('')
+                    setShowCheckout(false)
+                    setError('')
+                  }}
+                >
+                  Log ud
                 </button>
-              </>
-            ) : section === 'flights' ? (
-              <>
-                <h2>Find flybilletter</h2>
+              ) : (
+                <button type="button" disabled={busy} onClick={openLogin}>
+                  Log ind
+                </button>
+              )}
+            </header>
 
-                <FlightSearchForm
-                  search={search}
-                  busy={busy}
-                  onChange={updateSearch}
-                  onSearch={findFlights}
-                />
+            <nav className="travel-shortcuts" aria-label="Planlæg din rejse">
+              {sections.map(({ id, label, icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={section === id}
+                  aria-controls="travel-panel"
+                  onClick={() => openSection(id)}
+                >
+                  <span aria-hidden="true">{icon}</span>
+                  {label}
+                </button>
+              ))}
+            </nav>
 
-                {flightResults && (
-                  <div className="travel-results">
-                    <h3>Flytilbud</h3>
+            <main className="travel-grid">
+              <section className="travel-card travel-panel" id="travel-panel">
+                {showCheckout && token && selectedFlight ? (
+                  <>
+                    <h2>Rejseoversigt</h2>
 
-                    {flightResults.liveMode === false && <p>Tilbud fra Duffels testmiljø.</p>}
-                    {flightResults.offers.length === 0 && (
-                      <p>{flightResults.message || 'Ingen fly fundet.'}</p>
+                    <div className="flight-details">
+                      <FlightDetails offer={selectedFlight} />
+                    </div>
+
+                    {selectedHotel && (
+                      <p>
+                        {selectedHotel.name} · {formatDate(selectedHotel.checkIn)}–{formatDate(selectedHotel.checkOut)}
+                      </p>
                     )}
 
-                    {flightResults.offers.map((offer) => (
-                      <button
-                        className="travel-option flight-details"
-                        key={offer.id}
-                        type="button"
-                        disabled={busy}
-                        aria-pressed={selectedFlight?.id === offer.id}
-                        onClick={() => {
-                          setSelectedFlight(offer)
-                          setSelectedHotel((hotel) =>
-                            hotel?.destination === destination?.airportCode ? hotel : null,
-                          )
-                          openSection('hotels')
-                        }}
-                      >
-                        <FlightDetails offer={offer} />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <DestinationBrowse
-                  key={section}
-                  mode={section}
-                  initialCode={destination?.airportCode ?? ''}
-                  dates={trip ?? search}
-                  selectedHotel={selectedHotel}
-                  onSelectHotel={selectHotel}
-                />
+                    <p>Dine valg vises her i rejseoversigten.</p>
 
-                {section === 'hotels' && selectedFlight && (
-                  <div className="travel-actions">
-                    <button type="button" onClick={openCheckout}>
-                      {selectedHotel ? 'Fortsæt med hotel' : 'Fortsæt uden hotel'}
+                    <button className="secondary" type="button" onClick={() => openSection('hotels')}>
+                      Tilbage
                     </button>
-                    <button
-                      className="secondary"
-                      type="button"
-                      onClick={() => openSection('flights')}
-                    >
-                      Tilbage til fly
-                    </button>
-                  </div>
+                  </>
+                ) : section === 'flights' ? (
+                  <>
+                    <h2>Find flybilletter</h2>
+
+                    <FlightSearchForm
+                      search={search}
+                      busy={busy}
+                      onChange={updateSearch}
+                      onSearch={findFlights}
+                    />
+
+                    {flightResults && (
+                      <div className="travel-results">
+                        <h3>Flytilbud</h3>
+
+                        {flightResults.liveMode === false && <p>Tilbud fra Duffels testmiljø.</p>}
+                        {flightResults.offers.length === 0 && (
+                          <p>{flightResults.message || 'Ingen fly fundet.'}</p>
+                        )}
+
+                        {flightResults.offers.map((offer) => (
+                          <button
+                            className="travel-option flight-details"
+                            key={offer.id}
+                            type="button"
+                            disabled={busy}
+                            aria-pressed={selectedFlight?.id === offer.id}
+                            onClick={() => {
+                              setSelectedFlight(offer)
+                              setSelectedHotel((hotel) =>
+                                hotel?.destination === destination?.airportCode ? hotel : null,
+                              )
+                              openSection('hotels')
+                            }}
+                          >
+                            <FlightDetails offer={offer} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <DestinationBrowse
+                      key={section}
+                      mode={section}
+                      initialCode={destination?.airportCode ?? ''}
+                      dates={trip ?? search}
+                      selectedHotel={selectedHotel}
+                      onSelectHotel={selectHotel}
+                      onOpenHotel={rememberHotelOffer}
+                    />
+
+                    {section === 'hotels' && selectedFlight && (
+                      <div className="travel-actions">
+                        <button type="button" onClick={openCheckout}>
+                          {selectedHotel ? 'Fortsæt med hotel' : 'Fortsæt uden hotel'}
+                        </button>
+                        <button
+                          className="secondary"
+                          type="button"
+                          onClick={() => openSection('flights')}
+                        >
+                          Tilbage til fly
+                        </button>
+                      </div>
+                    )}
+                  </>
                 )}
-              </>
-            )}
 
-            {error && <p className="travel-error" role="alert">{error}</p>}
-          </section>
+                {error && <p className="travel-error" role="alert">{error}</p>}
+              </section>
 
-          <section className="travel-card" id="budget">
-            <h2>Budget</h2>
-            <dl className="travel-budget">
-              <div><dt>Fly</dt><dd>{flightPrice}</dd></div>
-              <div><dt>Overnatning</dt><dd>{hotelPrice}</dd></div>
-              <div><dt>I alt</dt><dd aria-live="polite">{totalPrice}</dd></div>
-            </dl>
-          </section>
+              <section className="travel-card" id="budget">
+                <h2>Budget</h2>
+                <dl className="travel-budget">
+                  <div><dt>Fly</dt><dd>{flightPrice}</dd></div>
+                  <div>
+                    <dt>Overnatning</dt>
+                    <dd>{selectedHotel && hotelPrice === '—' ? 'Pris ikke oplyst' : hotelPrice}</dd>
+                  </div>
+                  <div><dt>I alt</dt><dd aria-live="polite">{totalPrice}</dd></div>
+                </dl>
+              </section>
 
-          <section className="travel-card travel-plan" id="rejseplan">
-            <Calendar departure={trip?.departureDate} arrival={trip?.returnDate} />
+              <section className="travel-card travel-plan" id="rejseplan">
+                <Calendar departure={trip?.departureDate} arrival={trip?.returnDate} />
 
-            <div>
-              <h2>Rejseplan</h2>
-              {(selectedFlight && trip) || selectedHotel ? (
-                <ul>
-                  {selectedFlight && trip && (
-                    <li>{formatDate(trip.departureDate)} · Fly til {destination.city}</li>
+                <div>
+                  <h2>Rejseplan</h2>
+
+                  {(selectedFlight && trip) || selectedHotel ? (
+                    <ul>
+                      {selectedFlight && trip && (
+                        <li>{formatDate(trip.departureDate)} · Fly til {destination.city}</li>
+                      )}
+
+                      {selectedHotel && (
+                        <li>
+                          {formatDate(selectedHotel.checkIn)}–{formatDate(selectedHotel.checkOut)}
+                          {' · '}{selectedHotel.name}
+                        </li>
+                      )}
+
+                      {selectedFlight && trip && (
+                        <li>{formatDate(trip.returnDate)} · Fly hjem</li>
+                      )}
+                    </ul>
+                  ) : (
+                    <p>Vælg et fly eller et hotel for at se din rejseplan.</p>
                   )}
-                  {selectedHotel && (
-                    <li>
-                      {formatDate(selectedHotel.checkIn)}–{formatDate(selectedHotel.checkOut)}
-                      {' · '}{selectedHotel.name}
-                    </li>
-                  )}
-                  {selectedFlight && trip && (
-                    <li>{formatDate(trip.returnDate)} · Fly hjem</li>
-                  )}
-                </ul>
-              ) : (
-                <p>Vælg et fly eller et hotel for at se din rejseplan.</p>
-              )}
-            </div>
-          </section>
-        </main>
+                </div>
+              </section>
+            </main>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

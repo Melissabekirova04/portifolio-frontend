@@ -1,5 +1,14 @@
 async function request(path, options, errorMessage) {
-  const response = await fetch(path, options)
+  let response
+
+  try {
+    response = await fetch(path, options)
+  } catch (error) {
+    throw new Error(
+      `${errorMessage}. Browseren kunne ikke gennemføre kaldet til ${path}.`,
+      { cause: error },
+    )
+  }
 
   if (!response.ok) {
     throw new Error(`${errorMessage} (HTTP ${response.status}).`)
@@ -8,17 +17,36 @@ async function request(path, options, errorMessage) {
   return response
 }
 
-export async function searchDestinations(query) {
-  const params = new URLSearchParams({ search: query })
+let destinationListRequest
+
+export function searchDestinations(query = '') {
+  const search = query.trim()
+
+  if (search) {
+    const params = new URLSearchParams({ search })
+    return fetchDestinations(`/api/destinations?${params}`)
+  }
+
+  destinationListRequest ??= fetchDestinations('/api/destinations').catch(
+    (error) => {
+      destinationListRequest = undefined
+      throw error
+    },
+  )
+
+  return destinationListRequest
+}
+
+async function fetchDestinations(path) {
   const response = await request(
-    `/api/destinations?${params}`,
+    path,
     undefined,
-    'Søgningen mislykkedes',
+    'Kunne ikke hente destinationer',
   )
   const destinations = await response.json()
 
   if (!Array.isArray(destinations)) {
-    throw new Error('Søgningen returnerede ikke den forventede liste.')
+    throw new Error('API-svaret indeholder ikke en liste med destinationer.')
   }
 
   return destinations

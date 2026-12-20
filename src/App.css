@@ -417,4 +417,84 @@
     padding-inline: 8px;
     font-size: 0.875rem;
   }
+  /* Hotelkort på siden Overnatning */
+
+.data-grid > li {
+  min-width: 0;
+}
+
+.hotel-card-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hotel-card-link:hover {
+  color: var(--olive-dark);
+  text-decoration: underline;
+}
+
+.hotel-card-link img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 165px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+/* Billeder på selve hotelsiden */
+
+.hotel-details-photo {
+  min-width: 0;
+  margin: 20px 0 0;
+}
+
+.hotel-details-photo > img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: clamp(220px, 42vw, 440px);
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--canvas);
+}
+
+.hotel-details-photo figcaption small {
+  display: block;
+  color: var(--muted);
+}
+
+.hotel-details-thumbnails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hotel-details-thumbnails button {
+  padding: 3px;
+}
+
+.hotel-details-thumbnails button[aria-pressed="true"] {
+  border-color: var(--olive);
+}
+
+.hotel-details-thumbnails img {
+  display: block;
+  width: 88px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.hotel-details-info {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 24px;
+  margin-block: 24px;
+}
 }
